@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { Button, Field, TextInput } from '@yuanda-lowcode-ai/scaffold-ui/components/ui'
+import { Button, Field, TextInput, type Column } from '@yuanda-lowcode-ai/scaffold-ui/components/ui'
 import { FormDialog } from '@yuanda-lowcode-ai/scaffold-ui/components/business'
+import { useListPage } from '@yuanda-lowcode-ai/scaffold-ui/composables/list'
 import { pushToast, toastError } from '@yuanda-lowcode-ai/scaffold-ui/composables/toast'
 import { confirm } from '@yuanda-lowcode-ai/scaffold-ui/composables/confirm'
 import { required, validate } from '@yuanda-lowcode-ai/scaffold-ui/utils/validate'
-import { demoApi, type DemoWriteRequest } from '@/api/demo/demo'
+import { demoApi, type DemoRow, type DemoWriteRequest } from '@/api/demo/demo'
 import { createGeneratedPageRuntime, resolveGeneratedTarget } from '@yuanda-lowcode-ai/scaffold-ui/composables/generated-behavior'
 import type { PageDesignV2 } from '@yuanda-lowcode-ai/scaffold-ui/capabilities'
 
@@ -184,23 +185,40 @@ defineExpose({ openCreate, openEdit, close })
 </script>
 
 <template>
-  <FormDialog :open="dialog" :title="dialogTitle" :sub="dialogDesc" :saving="saving || loading" :ref="behaviorTargetRef('37b81199-98a5-40cc-8925-1626e366b36d')" @close="close" @submit="submit">
+  <FormDialog :open="dialog" :title="dialogTitle" :sub="dialogDesc" :width="1000" :height="560" :saving="saving || loading" :ref="behaviorTargetRef('37b81199-98a5-40cc-8925-1626e366b36d')" @close="close" @submit="submit">
     <Field label="名称" wide :error="errors.name">
       <TextInput v-model="form.name" :ref="behaviorTargetRef('5838ca60-f527-40ab-a7d3-da961cad3839')" />
     </Field>
     <template #footer>
       <div class="dialog-footer" :style="{ justifyContent: 'right' }">
-        <Button @click="close">取消</Button>
-        <Button variant="primary" :loading="saving || loading" @click="submit">保存</Button>
+        <Button :loading="saving || loading" :ref="behaviorTargetRef('6cbb0a70-9b53-465c-99df-4b1e2f581827')" @click="submit">按钮</Button>
       </div>
     </template>
   </FormDialog>
 </template>
 
 <style scoped>
-.dialog-footer {
+.dialog-footer,
+.dialog-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.dialog-actions {
+  grid-column: 1 / -1;
+  margin-bottom: 12px;
+}
+
+.dialog-table {
+  grid-column: 1 / -1;
+}
+
+.dialog-query {
+  margin-bottom: 12px;
+}
+
+.dialog-search {
+  align-self: end;
 }
 </style>
