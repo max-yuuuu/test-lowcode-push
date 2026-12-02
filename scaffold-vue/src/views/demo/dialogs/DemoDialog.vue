@@ -84,8 +84,8 @@ async function dispatchButtonEvent(nodeId: string, event: string) {
 async function dispatchFormEvent(event: string) {
   await dispatchButtonEvent('37b81199-98a5-40cc-8925-1626e366b36d', event)
 }
-async function runDefaultThenFlow(run: () => void | Promise<void>, nodeId: string, event = 'click') {
-  await run()
+async function runDefaultThenFlow(run: () => unknown, nodeId: string, event = 'click') {
+  if (await run() === false) return
   try {
     await dispatchButtonEvent(nodeId, event)
   } catch (error) {
@@ -194,7 +194,7 @@ defineExpose({ openCreate, openEdit, close })
     </Field>
     <template #footer>
       <div class="dialog-footer" :style="{ justifyContent: 'right' }">
-        <Button :loading="saving || loading" :ref="behaviorTargetRef('6cbb0a70-9b53-465c-99df-4b1e2f581827')" @click="runDefaultThenFlow(() => submit, '6cbb0a70-9b53-465c-99df-4b1e2f581827', 'click')">按钮</Button>
+        <Button :loading="saving || loading" :ref="behaviorTargetRef('6cbb0a70-9b53-465c-99df-4b1e2f581827')" @click="runDefaultThenFlow(() => submit(), '6cbb0a70-9b53-465c-99df-4b1e2f581827', 'click')">按钮</Button>
       </div>
     </template>
   </FormDialog>
