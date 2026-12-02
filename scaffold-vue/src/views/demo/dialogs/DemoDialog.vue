@@ -29,7 +29,7 @@ function emptyForm(): DemoForm {
     name: '',
   }
 }
-const behaviorDocument = {"flows":[],"variables":[],"propBindings":[],"eventBindings":[]} as unknown as PageDesignV2['behavior']
+const behaviorDocument = {"flows":[{"id":"flow:page:page:page-load","name":"page-load","edges":[{"id":"flow:page:page:page-load#edge-repaired","port":"next","source":"flow:page:page:page-load#trigger","target":"flow:page:page:page-load#end-repaired"}],"nodes":[{"id":"flow:page:page:page-load#trigger","type":"trigger","editor":{"x":120,"y":100}},{"id":"flow:page:page:page-load#end-repaired","type":"end","editor":{"x":120,"y":244}}],"policy":{"reentry":"ignore"},"variables":[],"entryNodeId":"flow:page:page:page-load#trigger"},{"id":"flow:component:6cbb0a70-9b53-465c-99df-4b1e2f581827:click","name":"click","edges":[{"id":"flow:component:6cbb0a70-9b53-465c-99df-4b1e2f581827:click#edge-mx5xw738-2","port":"next","source":"flow:component:6cbb0a70-9b53-465c-99df-4b1e2f581827:click#trigger","target":"flow:component:6cbb0a70-9b53-465c-99df-4b1e2f581827:click#end-mx5xw738-1"}],"nodes":[{"id":"flow:component:6cbb0a70-9b53-465c-99df-4b1e2f581827:click#trigger","type":"trigger","editor":{"x":285,"y":100}},{"id":"flow:component:6cbb0a70-9b53-465c-99df-4b1e2f581827:click#end-mx5xw738-1","type":"end","editor":{"x":285,"y":244}}],"policy":{"reentry":"ignore"},"variables":[],"entryNodeId":"flow:component:6cbb0a70-9b53-465c-99df-4b1e2f581827:click#trigger"},{"id":"flow:component:9ac256b0-3a9b-40dd-8f75-8b3aac38a463:enter","name":"enter","edges":[{"id":"flow:component:9ac256b0-3a9b-40dd-8f75-8b3aac38a463:enter#edge-repaired","port":"next","source":"flow:component:9ac256b0-3a9b-40dd-8f75-8b3aac38a463:enter#trigger","target":"flow:component:9ac256b0-3a9b-40dd-8f75-8b3aac38a463:enter#end-repaired"}],"nodes":[{"id":"flow:component:9ac256b0-3a9b-40dd-8f75-8b3aac38a463:enter#trigger","type":"trigger","editor":{"x":120,"y":100}},{"id":"flow:component:9ac256b0-3a9b-40dd-8f75-8b3aac38a463:enter#end-repaired","type":"end","editor":{"x":120,"y":244}}],"policy":{"reentry":"ignore"},"variables":[],"entryNodeId":"flow:component:9ac256b0-3a9b-40dd-8f75-8b3aac38a463:enter#trigger"}],"variables":[],"propBindings":[],"eventBindings":[{"id":"binding:page:page:page-load","event":"page-load","flowId":"flow:page:page:page-load","source":{"kind":"page"},"enabled":true},{"id":"binding:component:6cbb0a70-9b53-465c-99df-4b1e2f581827:click","event":"click","flowId":"flow:component:6cbb0a70-9b53-465c-99df-4b1e2f581827:click","source":{"kind":"component","nodeId":"6cbb0a70-9b53-465c-99df-4b1e2f581827"},"enabled":true},{"id":"binding:component:9ac256b0-3a9b-40dd-8f75-8b3aac38a463:enter","event":"enter","flowId":"flow:component:9ac256b0-3a9b-40dd-8f75-8b3aac38a463:enter","source":{"kind":"component","nodeId":"9ac256b0-3a9b-40dd-8f75-8b3aac38a463"},"enabled":true}]} as unknown as PageDesignV2['behavior']
 const behaviorTargets: Record<string, unknown> = {}
 const pageBehavior = createGeneratedPageRuntime({
   document: { version: '2.0', pageType: 'dialog', modelRef: 'generated', layout: { id: 'generated', type: 'GeneratedPage' }, behavior: behaviorDocument } as unknown as PageDesignV2,
@@ -92,8 +92,11 @@ async function runDefaultThenFlow(run: () => void | Promise<void>, nodeId: strin
     toastError(error, '操作已执行，但后续流程失败')
   }
 }
-function applyOpenOptions(options: DialogOpenOptions) {
-  dialogTitle.value = options.title || '123'
+function actionTitle(action: string) {
+  return action + '123'
+}
+function applyOpenOptions(options: DialogOpenOptions, fallbackTitle: string) {
+  dialogTitle.value = options.title || fallbackTitle
   dialogDesc.value = options.desc || '期望'
 }
 async function submit() {
@@ -142,7 +145,7 @@ let openRequest = 0
 let loadedDetail: Partial<DemoWriteRequest> = {}
 function openCreate(options: DialogOpenOptions = {}) {
   if (saving.value) return
-  applyOpenOptions(options)
+  applyOpenOptions(options, actionTitle('新增'))
   openRequest += 1
   loading.value = false
   editing.value = null
@@ -151,7 +154,7 @@ function openCreate(options: DialogOpenOptions = {}) {
   errors.value = {}
   dialog.value = true
 }
-async function openEdit(id: number, options: DialogOpenOptions = {}) {
+async function openEdit(id: number, options: DialogOpenOptions = {}, intent: 'edit' | 'detail' = 'edit') {
   if (saving.value || loading.value) return false
   const request = ++openRequest
   loading.value = true
@@ -162,7 +165,7 @@ async function openEdit(id: number, options: DialogOpenOptions = {}) {
     loadedDetail = detail
     Object.assign(form, emptyForm(), detail)
     errors.value = {}
-    applyOpenOptions(options)
+    applyOpenOptions(options, actionTitle(intent === 'detail' ? '详情' : '编辑'))
     dialog.value = true
     return true
   } catch (error) {
@@ -187,11 +190,11 @@ defineExpose({ openCreate, openEdit, close })
 <template>
   <FormDialog :open="dialog" :title="dialogTitle" :sub="dialogDesc" :width="1000" :height="560" :saving="saving || loading" :ref="behaviorTargetRef('37b81199-98a5-40cc-8925-1626e366b36d')" @close="close" @submit="submit">
     <Field label="名称" wide :error="errors.name">
-      <TextInput v-model="form.name" :ref="behaviorTargetRef('5838ca60-f527-40ab-a7d3-da961cad3839')" />
+      <TextInput v-model="form.name" :ref="behaviorTargetRef('9ac256b0-3a9b-40dd-8f75-8b3aac38a463')" />
     </Field>
     <template #footer>
       <div class="dialog-footer" :style="{ justifyContent: 'right' }">
-        <Button :loading="saving || loading" :ref="behaviorTargetRef('6cbb0a70-9b53-465c-99df-4b1e2f581827')" @click="submit">按钮</Button>
+        <Button :loading="saving || loading" :ref="behaviorTargetRef('6cbb0a70-9b53-465c-99df-4b1e2f581827')" @click="runDefaultThenFlow(() => submit, '6cbb0a70-9b53-465c-99df-4b1e2f581827', 'click')">按钮</Button>
       </div>
     </template>
   </FormDialog>
