@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { Field, type Column } from '@yuanda-lowcode-ai/scaffold-ui/components/ui'
 import { ListPage, PermissionButton, RowActions } from '@yuanda-lowcode-ai/scaffold-ui/components/business'
 import { useListPage } from '@yuanda-lowcode-ai/scaffold-ui/composables/list'
@@ -13,21 +13,32 @@ function dialogOpenOptions(args: Record<string, unknown>): DialogOpenOptions {
     ...(typeof args.desc === 'string' && args.desc ? { desc: args.desc } : {}),
   }
 }
-type DialogPage = { openCreate(options?: DialogOpenOptions): void; openEdit(id: number, options?: DialogOpenOptions): Promise<boolean>; close(): void }
+type DialogPage = { close(): void }
 import DemoDialog from './dialogs/DemoDialog.vue'
+const activeDialog = ref<{ pageId: string; parameters: Record<string, JsonValue>; options: DialogOpenOptions; key: number } | null>(null)
+let dialogSequence = 0
 const dialogPages: Record<string, DialogPage | null> = {
   '34': null,
 }
 function setDialogPage(pageId: string, instance: unknown | null) {
   dialogPages[pageId] = instance as DialogPage | null
 }
-function requireDialogPage(value: unknown): DialogPage {
-  if (typeof value !== 'string' || !dialogPages[value]) throw new Error('引用的弹窗页未生成或不可用：' + String(value))
-  return dialogPages[value]!
+async function openDialogPage(pageId: unknown, args: Record<string, unknown>) {
+  if (typeof pageId !== 'string' || !(pageId in dialogPages)) throw new Error('引用的弹窗页未生成或不可用：' + String(pageId))
+  const parameters = args.params ?? (args.id === undefined || args.id === null ? {} : { id: args.id })
+  if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) throw new Error('弹窗传入参数必须是对象')
+  const snapshot = JSON.parse(JSON.stringify(parameters)) as Record<string, JsonValue>
+  const sequence = ++dialogSequence
+  activeDialog.value = null
+  await nextTick()
+  if (sequence !== dialogSequence) return false
+  activeDialog.value = { pageId, parameters: snapshot, options: dialogOpenOptions(args), key: sequence }
+  await nextTick()
+  return true
 }
 import { onBeforeUnmount, onMounted } from 'vue'
 import { createGeneratedPageRuntime, resolveGeneratedTarget } from '@yuanda-lowcode-ai/scaffold-ui/composables/generated-behavior'
-import type { PageDesignV2 } from '@yuanda-lowcode-ai/scaffold-ui/capabilities'
+import type { JsonValue, PageDesignV2 } from '@yuanda-lowcode-ai/scaffold-ui/capabilities'
 
 /* ============================================================
    由低代码设计器生成的页面。按模型定义生成，属 B 档：每次发布整文件覆盖。
@@ -48,7 +59,7 @@ const list = useListPage<DemoRow, DemoQuery>({
 })
 
 // 页面行为（2.0）：装配共享执行内核；页面动作接列表/提示/确认，方法实例与 operation 由 overrides 注入。
-const behaviorDocument = {"flows":[{"id":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click","name":"click","edges":[{"id":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click#edge-mwyx3hhz-2","port":"next","source":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click#trigger","target":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click#pageAction-mwyx3hhz-1"},{"id":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click#edge-mwyx3hhz-3","port":"next","source":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click#pageAction-mwyx3hhz-1","target":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click#end-mwyaa4sr-5"}],"nodes":[{"id":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click#trigger","type":"trigger","editor":{"x":164,"y":65}},{"id":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click#end-mwyaa4sr-5","type":"end","editor":{"x":164,"y":389.3602166154087}},{"id":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click#pageAction-mwyx3hhz-1","type":"pageAction","action":"openPage","editor":{"x":164,"y":209},"params":{"page":{"source":"literal","value":"34"}}}],"policy":{"reentry":"ignore"},"variables":[],"entryNodeId":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click#trigger"},{"id":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click","name":"click","edges":[{"id":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click#edge-mwyx2tbd-2","port":"next","source":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click#trigger","target":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click#pageAction-mwyx2tbc-1"},{"id":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click#edge-mwyx33hf-4","port":"next","source":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click#pageAction-mwyx2tbc-1","target":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click#end-mwyx33hf-3"}],"nodes":[{"id":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click#trigger","type":"trigger","editor":{"x":120,"y":100}},{"id":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click#pageAction-mwyx2tbc-1","type":"pageAction","action":"openPage","editor":{"x":120,"y":244},"params":{"page":{"source":"literal","value":"34"}}},{"id":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click#end-mwyx33hf-3","type":"end","editor":{"x":120,"y":388}}],"policy":{"reentry":"ignore"},"variables":[],"entryNodeId":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click#trigger"}],"variables":[],"propBindings":[],"eventBindings":[{"id":"binding:component:372f7992-553f-439c-a2fc-87eeb006c709:click","event":"click","flowId":"flow:component:372f7992-553f-439c-a2fc-87eeb006c709:click","source":{"kind":"component","nodeId":"372f7992-553f-439c-a2fc-87eeb006c709"},"enabled":true},{"id":"binding:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click","event":"click","flowId":"flow:component:5d710e3a-4e77-4791-8f78-2e42d8fc15dd:click","source":{"kind":"component","nodeId":"5d710e3a-4e77-4791-8f78-2e42d8fc15dd"},"enabled":true}]} as unknown as PageDesignV2['behavior']
+const behaviorDocument = {"flows":[{"id":"demo-list-create","name":"新增：打开空白弹窗","edges":[{"id":"demo-list-create#edge-0","port":"next","source":"demo-list-create#start","target":"demo-list-create#open"},{"id":"demo-list-create#edge-1","port":"next","source":"demo-list-create#open","target":"demo-list-create#end"}],"nodes":[{"id":"demo-list-create#start","type":"trigger","editor":{"x":400,"y":40}},{"id":"demo-list-create#open","type":"pageAction","action":"openPage","editor":{"x":400,"y":180},"params":{"page":{"source":"literal","value":"34"},"title":{"value":"新增测试模型","source":"literal"},"params":{"value":{},"source":"literal"}}},{"id":"demo-list-create#end","type":"end","editor":{"x":400,"y":340}}],"policy":{"reentry":"ignore","timeoutMs":30000},"variables":[],"entryNodeId":"demo-list-create#start"},{"id":"demo-list-edit","name":"编辑：传当前行并打开弹窗","edges":[{"id":"demo-list-edit#edge-0","port":"next","source":"demo-list-edit#start","target":"demo-list-edit#open"},{"id":"demo-list-edit#edge-1","port":"next","source":"demo-list-edit#open","target":"demo-list-edit#end"}],"nodes":[{"id":"demo-list-edit#start","type":"trigger","editor":{"x":400,"y":40}},{"id":"demo-list-edit#open","type":"pageAction","action":"openPage","editor":{"x":400,"y":180},"params":{"page":{"source":"literal","value":"34"},"title":{"value":"编辑测试模型","source":"literal"},"params":{"path":[],"source":"rowField"}}},{"id":"demo-list-edit#end","type":"end","editor":{"x":400,"y":340}}],"policy":{"reentry":"ignore","timeoutMs":30000},"variables":[],"entryNodeId":"demo-list-edit#start"},{"id":"demo-list-delete","name":"删除：确认后删除并刷新列表","edges":[{"id":"demo-list-delete#edge-0","port":"next","source":"demo-list-delete#start","target":"demo-list-delete#confirm"},{"id":"demo-list-delete#edge-1","port":"next","source":"demo-list-delete#confirm","target":"demo-list-delete#delete"},{"id":"demo-list-delete#edge-2","port":"next","source":"demo-list-delete#delete","target":"demo-list-delete#end"}],"nodes":[{"id":"demo-list-delete#start","type":"trigger","editor":{"x":400,"y":40}},{"id":"demo-list-delete#confirm","type":"pageAction","action":"confirm.ask","editor":{"x":400,"y":180},"params":{"title":{"value":"删除测试模型","source":"literal"},"danger":{"value":true,"source":"literal"},"message":{"value":"删除后无法恢复，确定删除当前记录吗？","source":"literal"}}},{"id":"demo-list-delete#delete","type":"pageAction","action":"delete","editor":{"x":400,"y":340},"params":{"id":{"path":["id"],"source":"rowField"},"confirm":{"value":false,"source":"literal"}}},{"id":"demo-list-delete#end","type":"end","editor":{"x":400,"y":500}}],"policy":{"reentry":"ignore","timeoutMs":30000},"variables":[],"entryNodeId":"demo-list-delete#start"}],"variables":[],"propBindings":[],"eventBindings":[{"id":"demo-create-binding","event":"click","flowId":"demo-list-create","source":{"kind":"component","nodeId":"5d710e3a-4e77-4791-8f78-2e42d8fc15dd"},"enabled":true,"replaceDefault":true},{"id":"demo-edit-binding","event":"click","flowId":"demo-list-edit","source":{"kind":"component","nodeId":"372f7992-553f-439c-a2fc-87eeb006c709"},"enabled":true,"replaceDefault":true},{"id":"demo-delete-binding","event":"click","flowId":"demo-list-delete","source":{"kind":"component","nodeId":"63d05275-124a-4e59-af7f-6c1151037bcf"},"enabled":true,"replaceDefault":true}]} as unknown as PageDesignV2['behavior']
 // 页面级能力与组件实例分开：表格刷新/查询是列表代理，不伪装成物料实例。
 const behaviorTargets: Record<string, unknown> = {
   '549e6471-c0a0-4eb1-9649-bcc05b7c9ef8': { refresh: () => list.load(), search: () => list.search() },
@@ -70,24 +81,16 @@ const pageBehavior = createGeneratedPageRuntime({
     resolveTarget: (nodeId, scope) => resolveGeneratedTarget(pageBehavior.targets, nodeId, scope, behaviorTargets),
     runPageAction: async (action: string, args: Record<string, unknown>) => {
       if (action === 'openPage') {
-        const page = requireDialogPage(args.page)
-        if (args.id === undefined || args.id === null) { page.openCreate(dialogOpenOptions(args)); return true }
-        const opened = await page.openEdit(requireActionId(args.id), dialogOpenOptions(args))
-        if (!opened) throw new Error('编辑测试模型未成功')
-        return opened
+        return await openDialogPage(args.page, args)
       }
       if (action === 'create') {
         const target = args.dialog ?? args.nodeId
-        if (typeof target === 'string' && target in dialogPages) { requireDialogPage(target).openCreate(dialogOpenOptions(args)); return true }
+        if (typeof target === 'string' && target in dialogPages) return await openDialogPage(target, args)
         throw new Error('页面动作 create 未配置可用的新增弹窗')
       }
       if (action === 'edit') {
         const target = args.dialog ?? args.nodeId
-        if (typeof target === 'string' && target in dialogPages) {
-          const opened = await requireDialogPage(target).openEdit(requireActionId(args.id), dialogOpenOptions(args))
-          if (!opened) throw new Error('编辑测试模型未成功')
-          return opened
-        }
+        if (typeof target === 'string' && target in dialogPages) return await openDialogPage(target, args)
         throw new Error('页面动作 edit 未配置可用的编辑弹窗')
       }
       if (action === 'delete') {
@@ -203,10 +206,10 @@ async function remove(row: Pick<DemoRow, 'id'>, ask = true) {
     <template #cell-actions="{ row }">
       <RowActions label="更多">
         <PermissionButton perm="demo:demo:edit" icon-only icon="edit" label="编辑" :ref="behaviorTargetRef('372f7992-553f-439c-a2fc-87eeb006c709', row.id)" @click="dispatchPageEvent('372f7992-553f-439c-a2fc-87eeb006c709', 'click', { row })" />
-        <PermissionButton perm="demo:demo:remove" icon-only icon="trash" label="删除" danger :ref="behaviorTargetRef('63d05275-124a-4e59-af7f-6c1151037bcf', row.id)" @click="remove(row)" />
+        <PermissionButton perm="demo:demo:remove" icon-only icon="trash" label="删除" danger :ref="behaviorTargetRef('63d05275-124a-4e59-af7f-6c1151037bcf', row.id)" @click="dispatchPageEvent('63d05275-124a-4e59-af7f-6c1151037bcf', 'click', { row })" />
       </RowActions>
     </template>
   </ListPage>
 
-  <DemoDialog :ref="instance => setDialogPage('34', instance)" @saved="list.load()" />
+  <DemoDialog v-if="activeDialog?.pageId === '34'" :key="activeDialog.key" :parameters="activeDialog.parameters" :options="activeDialog.options" :ref="instance => setDialogPage('34', instance)" @closed="activeDialog = null" @saved="list.load()" />
 </template>
